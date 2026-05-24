@@ -1,0 +1,6 @@
+@CommanderHub_HostAddress = http://localhost:5001
+
+GET {{CommanderHub_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
