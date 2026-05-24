@@ -1,0 +1,378 @@
+Sistema de Gerenciamento de Torneios de Magic: The Gathering Commander
+Nesse projeto quero desenvolver uma aplicação web moderna, profissional, responsiva e totalmente em português do Brasil para gerenciamento de torneios do formato Magic: The Gathering Commander (EDH).
+A aplicação deverá permitir criação, gerenciamento, acompanhamento e participação em torneios presenciais e online, com sistema avançado de pareamento, classificação, estatísticas e fases finais.
+________________________________________
+1. Stack Tecnológica
+Utilize tecnologias modernas, escaláveis e adequadas para produção.
+Backend
+•	C#
+•	Entity Framework Core 
+•	API REST 
+Frontend
+•	Escolha melhor opção
+Banco de Dados
+•	Escolha melhor opção
+Autenticação
+Implementar autenticação utilizando:
+•	E-mail e senha 
+•	Login com Google OAuth 
+Funcionalidades obrigatórias:
+•	Cadastro de usuário 
+•	Login 
+•	Logout 
+•	Recuperação de senha por e-mail 
+•	Confirmação de e-mail 
+•	Perfil do usuário 
+________________________________________
+2. Páginas do Sistema
+Home
+Página inicial moderna contendo:
+•	Banner principal 
+•	Próximos torneios 
+•	Estatísticas gerais 
+•	Ranking dos melhores jogadores 
+•	Ranking dos comandantes mais utilizados 
+•	Botão para criar torneio 
+•	Botão para visualizar torneios 
+________________________________________
+Lista de Torneios
+Tela contendo:
+Filtros
+•	Nome 
+•	Organizador 
+•	Data 
+•	Tipo (Presencial, Webcam ou EDHPlay) 
+•	Público ou Privado 
+•	Status (Aberto, Em andamento, Finalizado) 
+Informações exibidas
+•	Imagem 
+•	Nome 
+•	Data 
+•	Organizador 
+•	Quantidade de participantes 
+•	Status 
+Ações
+Botão:
+•	Ver detalhes 
+•	Inscrever-se 
+Caso o usuário não esteja autenticado:
+•	Permitir visualizar os detalhes 
+•	Ao clicar em "Inscrever-se", redirecionar para Login/Cadastro 
+________________________________________
+Login e Cadastro
+Login
+•	E-mail 
+•	Senha 
+•	Login com Google 
+Cadastro
+•	Nome 
+•	E-mail 
+•	Senha 
+•	Confirmar senha 
+Recuperação de senha
+•	Solicitação por e-mail 
+•	Redefinição segura de senha 
+________________________________________
+Cadastro de Torneio
+Tela para criação e edição de torneios.
+________________________________________
+Tela do Torneio
+Permite:
+Para o organizador
+•	Gerenciar inscrições 
+•	Aprovar participantes 
+•	Gerar rodadas 
+•	Registrar resultados 
+•	Aplicar desempates 
+•	Gerenciar fase final 
+•	Ativar/desativar participantes 
+•	Encerrar rodadas 
+•	Encerrar torneio 
+Para os participantes
+•	Visualizar rodadas 
+•	Visualizar mesas 
+•	Visualizar classificação 
+•	Visualizar estatísticas 
+•	Informar lista de deck 
+•	Acompanhar andamento em tempo real 
+________________________________________
+Estatísticas
+Exibir rankings globais e filtros.
+Jogadores
+•	Total de torneios 
+•	Vitórias 
+•	Pontos 
+•	Win Rate 
+•	Aproveitamento 
+•	Títulos conquistados 
+Comandantes
+•	Quantidade de jogos 
+•	Quantidade de vitórias 
+•	Taxa de vitória 
+•	Taxa de presença 
+•	Ranking geral 
+________________________________________
+3. Estrutura do Torneio
+Cada torneio deverá possuir:
+Informações Básicas
+•	Nome 
+•	Descrição 
+•	Data e hora 
+•	Imagem de divulgação 
+•	Link de regras 
+•	Organizador 
+Tipo
+•	Presencial 
+•	Webcam 
+•	EDHPlay 
+Configurações
+Sistema de Pontuação
+•	Tradicional 
+•	No Mercy 
+Sistema de Pareamento
+•	Aleatório 
+•	Semi-Aleatório 
+•	Ranking 
+•	Ranking Ultimate 
+Fase Final
+•	Não 
+•	Top 4 
+•	Top 10 
+Número de Rodadas
+Define:
+•	Quantidade total de rodadas 
+•	Ou término da fase classificatória caso exista fase final 
+Privacidade
+•	Público 
+•	Privado 
+Configurações de BYE
+Pontuação do BYE:
+•	3 pontos 
+•	2 pontos 
+•	1 ponto 
+Quando sobrarem exatamente 3 jogadores:
+•	Considerar os 3 como BYE 
+•	Criar uma mesa de 3 jogadores 
+Participantes
+Cada participante deverá informar:
+•	Link da decklist 
+•	Nome do comandante principal 
+•	Nome do comandante parceiro (opcional) 
+Administração
+O organizador poderá:
+•	Desativar participante 
+•	Reativar participante 
+Torneio de Teste
+Quando habilitado:
+•	Criar automaticamente jogadores fictícios 
+•	Permitir simulação completa do torneio 
+________________________________________
+4. Estrutura das Rodadas
+Cada rodada é composta por mesas.
+Regra padrão
+•	Mesa com 4 jogadores 
+________________________________________
+5. Sistema de Pontuação
+Vitória
+•	3 pontos 
+Derrota
+•	0 pontos 
+Empate
+•	1 ponto 
+________________________________________
+Modo Tradicional
+Em caso de empate:
+Todos os jogadores da mesa recebem 1 ponto, inclusive aqueles eliminados anteriormente.
+________________________________________
+Modo No Mercy
+Em caso de empate:
+O organizador poderá definir individualmente:
+•	Jogadores eliminados recebem 0 ponto 
+•	Jogadores sobreviventes recebem 1 ponto 
+________________________________________
+6. Sistema de Pareamento
+Primeira Rodada
+Sempre totalmente aleatória.
+________________________________________
+Aleatório
+Todas as rodadas utilizam sorteio aleatório.
+________________________________________
+Semi-Aleatório
+Mesas são sorteadas aleatoriamente, porém o sistema deve evitar repetir combinações de jogadores que já ocorreram anteriormente.
+Objetivo:
+Maximizar a diversidade dos confrontos.
+________________________________________
+Ranking
+Os jogadores são ordenados pela classificação atual.
+Exemplo:
+Mesa 1:
+•	1º 
+•	2º 
+•	3º 
+•	4º 
+Mesa 2:
+•	5º 
+•	6º 
+•	7º 
+•	8º 
+E assim sucessivamente.
+________________________________________
+Ranking Ultimate
+Funciona igual ao Ranking até a última rodada.
+Regra Especial da Última Rodada
+O sistema deve identificar todos os jogadores que ainda possuem chance matemática de terminar o torneio em primeiro lugar.
+Critério:
+Jogadores com pontuação maior ou igual a:
+Pontuação do líder atual - 3
+Esses jogadores devem ser agrupados em mesas de forma que continuem competindo diretamente pelo título.
+________________________________________
+Exemplo 1
+Classificação:
+•	1º = 6 pontos 
+•	2º = 6 pontos 
+•	3º = 3 pontos 
+•	4º = 3 pontos 
+•	5º = 3 pontos 
+•	Restante abaixo de 3 
+Mesa principal:
+•	2º 
+•	3º 
+•	4º 
+•	5º 
+Mesa secundária:
+•	1º 
+•	6º 
+•	7º 
+•	8º 
+________________________________________
+Exemplo 2
+Classificação:
+•	1º = 4 pontos 
+•	2º = 4 pontos 
+•	3º = 4 pontos 
+•	4º = 3 pontos 
+•	5º = 3 pontos 
+•	6º = 3 pontos 
+Mesa principal:
+•	3º 
+•	4º 
+•	5º 
+•	6º 
+Mesa secundária:
+•	1º 
+•	2º 
+•	7º 
+•	8º 
+O algoritmo deverá sempre priorizar confrontos diretos entre os jogadores que ainda podem alcançar a liderança.
+________________________________________
+7. Classificação e Critérios de Desempate
+Ao final de cada rodada atualizar a classificação utilizando os seguintes critérios:
+1.	Pontos (decrescente) 
+2.	Número de vitórias (decrescente) 
+3.	Quantidade de BYEs recebidos (crescente) 
+4.	Win Rate = vitórias ÷ partidas jogadas (decrescente) 
+5.	Aproveitamento de Pontos = pontos obtidos ÷ pontos máximos possíveis (decrescente) 
+6.	Força dos Oponentes = média dos pontos finais dos adversários enfrentados (decrescente) 
+7.	Maior sequência de vitórias consecutivas (decrescente) 
+________________________________________
+8. Sistema de BYE
+Quando a quantidade de jogadores não for divisível por 4:
+Os jogadores excedentes serão tratados como BYE.
+Primeira Rodada
+BYEs sorteados aleatoriamente.
+Rodadas seguintes
+BYEs atribuídos aos jogadores pior colocados na classificação atual.
+Restrição
+Um jogador não pode receber BYE mais de uma vez no mesmo torneio.
+________________________________________
+Situação com Exatamente 3 Jogadores Restantes
+Seguir a configuração definida pelo organizador:
+Opção 1
+Todos recebem BYE.
+Opção 2
+Criar mesa de 3 jogadores utilizando a mesma regra de pontuação das mesas normais.
+________________________________________
+9. Fase Final
+Caso habilitada.
+________________________________________
+Top 4
+Após a última rodada classificatória:
+Classificados:
+•	1º 
+•	2º 
+•	3º 
+•	4º 
+Todos disputam uma única mesa final.
+Campeão
+•	Vencedor da mesa final 
+Empate
+Vence o jogador melhor classificado na tabela ao final da fase classificatória.
+________________________________________
+Top 10
+Classificados:
+•	10 melhores jogadores 
+Avanço Direto
+•	1º colocado 
+•	2º colocado 
+Avançam diretamente para a mesa final.
+Semifinais
+Mesa A:
+•	3º 
+•	4º 
+•	9º 
+•	10º 
+Mesa B:
+•	5º 
+•	6º 
+•	7º 
+•	8º 
+Classificação
+O vencedor de cada mesa avança.
+Em caso de empate:
+Avança o jogador melhor colocado na classificação geral.
+Mesa Final
+Participantes:
+•	1º colocado 
+•	2º colocado 
+•	Vencedor da Mesa A 
+•	Vencedor da Mesa B 
+Campeão
+Vencedor da mesa final.
+Empate
+Vence o jogador melhor classificado na fase classificatória.
+________________________________________
+10. Requisitos Técnicos
+Implementar:
+•	Arquitetura em camadas 
+•	Repository Pattern 
+•	Unit of Work 
+•	DTOs 
+•	FluentValidation 
+•	Logs estruturados 
+•	Tratamento global de exceções 
+•	Testes unitários 
+•	Docker 
+•	Migrações automáticas do banco 
+•	Swagger/OpenAPI 
+•	SignalR para atualização em tempo real das rodadas, classificação e resultados 
+________________________________________
+11. Entidades Principais
+Criar entidades para:
+•	Usuário 
+•	Perfil 
+•	Torneio 
+•	Participante 
+•	Rodada 
+•	Mesa 
+•	ResultadoMesa 
+•	Classificação 
+•	Deck 
+•	Comandante 
+•	EstatísticaJogador 
+•	EstatísticaComandante 
+•	SolicitaçãoInscrição 
+•	HistóricoPareamento 
+•	ConfiguraçãoTorneio 
+•	Notificação
+
+
