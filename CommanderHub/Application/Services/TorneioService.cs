@@ -69,7 +69,7 @@ public class TorneioService
             Id = Guid.NewGuid(),
             Nome = dto.Nome,
             Descricao = dto.Descricao,
-            DataHora = dto.DataHora,
+            DataHora = DateTime.SpecifyKind(dto.DataHora, DateTimeKind.Utc),
             ImagemUrl = dto.ImagemUrl,
             LinkRegras = dto.LinkRegras,
             OrganizadorId = organizadorId,

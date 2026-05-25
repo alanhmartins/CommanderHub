@@ -23,6 +23,14 @@ public class AppDbContext : IdentityDbContext<Usuario, IdentityRole<Guid>, Guid>
     public DbSet<HistoricoPareamento> HistoricosPareamento => Set<HistoricoPareamento>();
     public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTime>()
+            .HaveColumnType("timestamp without time zone");
+        configurationBuilder.Properties<DateTime?>()
+            .HaveColumnType("timestamp without time zone");
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
