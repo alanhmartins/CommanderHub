@@ -12,7 +12,8 @@ public record ParticipanteDto(
     string? ComandanteParceiro,
     StatusParticipante Status,
     int NumeroByes,
-    DateTime InscritoEm
+    DateTime InscritoEm,
+    bool Ficticio = false
 );
 
 public record InscricaoDto(

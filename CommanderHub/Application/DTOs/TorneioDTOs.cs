@@ -60,6 +60,8 @@ public record CriarTorneioDto(
     bool TorneioTeste
 );
 
+public record AdicionarFicticiosDto(int Quantidade);
+
 public record AtualizarTorneioDto(
     string? Nome,
     string? Descricao,

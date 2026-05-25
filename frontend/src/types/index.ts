@@ -43,6 +43,7 @@ export interface Participante {
   status: StatusParticipante
   numeroByes: number
   inscritoEm: string
+  ficticio: boolean
 }
 
 export interface ResultadoMesa {

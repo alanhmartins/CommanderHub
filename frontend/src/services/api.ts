@@ -58,6 +58,12 @@ export const torneioApi = {
     api.post(`/torneio/${id}/participantes/${participanteId}/reativar`),
   atualizarDeck: (id: string, participanteId: string, data: unknown) =>
     api.put(`/torneio/${id}/participantes/${participanteId}/deck`, data),
+  adicionarFicticios: (id: string, quantidade: number) =>
+    api.post(`/torneio/${id}/ficticios`, { quantidade }),
+  removerFicticios: (id: string) =>
+    api.delete(`/torneio/${id}/ficticios`),
+  simularRodada: (id: string, rodadaId: string) =>
+    api.post(`/torneio/${id}/rodadas/${rodadaId}/simular`),
 }
 
 export const estatisticaApi = {

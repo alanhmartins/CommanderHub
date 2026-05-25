@@ -4,6 +4,7 @@ using CommanderHub.Domain.Entities;
 using CommanderHub.Domain.Interfaces;
 using CommanderHub.Hubs;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -20,10 +21,18 @@ public class TorneioController : ControllerBase
     private readonly EstatisticaService _estatisticaService;
     private readonly IUnitOfWork _uow;
     private readonly IHubContext<TorneioHub> _hub;
+    private readonly UserManager<Usuario> _userManager;
+
+    private static readonly string[] _nomesFicticios = {
+        "Atraxa", "Korvold", "Muldrotha", "Kenrith", "Edgar Markov",
+        "Ur-Dragon", "Kaalia", "Slicer", "Thrasios", "Tymna",
+        "Rafiq", "Narset", "Oloro", "Derevi", "Zur",
+        "Gishath", "Prossh", "Teferi", "Golos", "Niv-Mizzet"
+    };
 
     public TorneioController(TorneioService torneioService, PareamentoService pareamentoService,
         ClassificacaoService classificacaoService, EstatisticaService estatisticaService,
-        IUnitOfWork uow, IHubContext<TorneioHub> hub)
+        IUnitOfWork uow, IHubContext<TorneioHub> hub, UserManager<Usuario> userManager)
     {
         _torneioService = torneioService;
         _pareamentoService = pareamentoService;
@@ -31,6 +40,7 @@ public class TorneioController : ControllerBase
         _estatisticaService = estatisticaService;
         _uow = uow;
         _hub = hub;
+        _userManager = userManager;
     }
 
     private Guid UserId => Guid.Parse(User.FindFirst("sub")?.Value ?? Guid.Empty.ToString());
@@ -270,6 +280,131 @@ public class TorneioController : ControllerBase
         await _estatisticaService.AtualizarEstatisticasAoEncerrarTorneioAsync(id);
         await TorneioHub.NotificarAtualizacao(_hub, id.ToString(), "TorneioEncerrado", new { torneioId = id });
         return Ok(new { mensagem = "Torneio encerrado!" });
+    }
+
+    [HttpPost("{id}/ficticios")]
+    [Authorize]
+    public async Task<IActionResult> AdicionarFicticios(Guid id, [FromBody] AdicionarFicticiosDto dto)
+    {
+        var torneio = await _uow.Torneios.GetByIdAsync(id);
+        if (torneio == null) return NotFound();
+        if (torneio.OrganizadorId != UserId) return Forbid();
+        if (!torneio.TorneioTeste) return BadRequest(new { erro = "Apenas torneios de teste podem ter jogadores fictícios" });
+        if (torneio.Status != StatusTorneio.Aberto) return BadRequest(new { erro = "Jogadores fictícios só podem ser adicionados antes do torneio iniciar" });
+        if (dto.Quantidade < 1 || dto.Quantidade > 20) return BadRequest(new { erro = "Quantidade deve ser entre 1 e 20" });
+
+        var existentes = await _uow.Participantes.Query()
+            .Where(p => p.TorneioId == id).CountAsync();
+        if (existentes + dto.Quantidade > 40)
+            return BadRequest(new { erro = $"O torneio ficaria com mais de 40 participantes (atual: {existentes})" });
+
+        var rng = new Random();
+        var criados = 0;
+        for (var i = 0; i < dto.Quantidade; i++)
+        {
+            var nome = _nomesFicticios[(existentes + i) % _nomesFicticios.Length];
+            var uniqueId = Guid.NewGuid().ToString("N")[..8];
+            var email = $"bot.{uniqueId}@ficticio.sim";
+            var user = new Usuario
+            {
+                Id = Guid.NewGuid(), Nome = nome,
+                Email = email, UserName = email,
+                NormalizedEmail = email.ToUpper(), NormalizedUserName = email.ToUpper(),
+                EmailConfirmed = true, Ativo = false,
+                SecurityStamp = Guid.NewGuid().ToString()
+            };
+            var result = await _userManager.CreateAsync(user, $"Ficticio@{Guid.NewGuid():N}");
+            if (!result.Succeeded) continue;
+
+            await _uow.Participantes.AddAsync(new Participante
+            {
+                Id = Guid.NewGuid(), TorneioId = id, UsuarioId = user.Id,
+                Status = StatusParticipante.Aprovado
+            });
+            criados++;
+        }
+
+        await _uow.SaveChangesAsync();
+        await TorneioHub.NotificarAtualizacao(_hub, id.ToString(), "ParticipantesAtualizados", new { });
+        return Ok(new { mensagem = $"{criados} jogador(es) fictício(s) adicionado(s)", criados });
+    }
+
+    [HttpDelete("{id}/ficticios")]
+    [Authorize]
+    public async Task<IActionResult> RemoverFicticios(Guid id)
+    {
+        var torneio = await _uow.Torneios.GetByIdAsync(id);
+        if (torneio == null) return NotFound();
+        if (torneio.OrganizadorId != UserId) return Forbid();
+        if (!torneio.TorneioTeste) return BadRequest(new { erro = "Apenas torneios de teste" });
+        if (torneio.Status != StatusTorneio.Aberto) return BadRequest(new { erro = "Não é possível remover jogadores após o início" });
+
+        var ficticios = await _uow.Participantes.Query()
+            .Include(p => p.Usuario)
+            .Where(p => p.TorneioId == id && p.Usuario!.Email!.EndsWith("@ficticio.sim"))
+            .ToListAsync();
+
+        var userIds = ficticios.Select(p => p.UsuarioId).ToList();
+        foreach (var p in ficticios)
+            _uow.Participantes.Remove(p);
+        await _uow.SaveChangesAsync();
+
+        foreach (var uid in userIds)
+        {
+            var u = await _userManager.FindByIdAsync(uid.ToString());
+            if (u != null) await _userManager.DeleteAsync(u);
+        }
+
+        await TorneioHub.NotificarAtualizacao(_hub, id.ToString(), "ParticipantesAtualizados", new { });
+        return Ok(new { mensagem = $"{ficticios.Count} jogador(es) fictício(s) removido(s)", removidos = ficticios.Count });
+    }
+
+    [HttpPost("{id}/rodadas/{rodadaId}/simular")]
+    [Authorize]
+    public async Task<IActionResult> SimularRodada(Guid id, Guid rodadaId)
+    {
+        var torneio = await _uow.Torneios.GetByIdAsync(id);
+        if (torneio == null) return NotFound();
+        if (torneio.OrganizadorId != UserId) return Forbid();
+        if (!torneio.TorneioTeste) return BadRequest(new { erro = "Simulação disponível apenas para torneios de teste" });
+
+        var rodada = await _uow.Rodadas.Query()
+            .Include(r => r.Mesas).ThenInclude(m => m.Resultados)
+            .FirstOrDefaultAsync(r => r.Id == rodadaId && r.TorneioId == id);
+        if (rodada == null) return NotFound();
+        if (rodada.Status == StatusRodada.Encerrada) return BadRequest(new { erro = "Rodada já encerrada" });
+
+        var rng = new Random();
+        foreach (var mesa in rodada.Mesas.Where(m => !m.EBye && m.Status != StatusMesa.Encerrada))
+        {
+            var participanteIds = mesa.Resultados.Select(r => r.ParticipanteId).ToList();
+            if (!participanteIds.Any()) continue;
+
+            var vencedorIdx = rng.Next(participanteIds.Count);
+            var resultados = participanteIds.Select((pid, idx) =>
+            {
+                var res = idx == vencedorIdx ? ResultadoJogador.Vitoria : ResultadoJogador.Derrota;
+                return (pid, res, false, idx == vencedorIdx);
+            }).ToList();
+
+            await _classificacaoService.RegistrarResultadoMesaAsync(id, mesa.Id, resultados);
+        }
+
+        var rodadaAtualizada = await _uow.Rodadas.Query()
+            .Include(r => r.Mesas).ThenInclude(m => m.Resultados)
+            .FirstOrDefaultAsync(r => r.Id == rodadaId);
+
+        if (rodadaAtualizada != null)
+        {
+            rodadaAtualizada.Status = StatusRodada.Encerrada;
+            rodadaAtualizada.EncerradaEm = DateTime.UtcNow;
+            _uow.Rodadas.Update(rodadaAtualizada);
+            await _uow.SaveChangesAsync();
+        }
+
+        await _classificacaoService.RecalcularClassificacaoAsync(id);
+        await TorneioHub.NotificarAtualizacao(_hub, id.ToString(), "RodadaEncerrada", new { rodadaNumero = rodada.Numero });
+        return Ok(new { mensagem = $"Rodada {rodada.Numero} simulada e encerrada" });
     }
 
     [HttpGet("{id}/classificacao")]

@@ -118,7 +118,8 @@ public class TorneioService
         t.Participantes.Select(p => new ParticipanteDto(
             p.Id, p.UsuarioId, p.Usuario?.Nome ?? "", p.Usuario?.FotoPerfil,
             p.LinkDecklist, p.ComandantePrincipal, p.ComandanteParceiroNome,
-            p.Status, p.NumeroByes, p.InscritoEm
+            p.Status, p.NumeroByes, p.InscritoEm,
+            p.Usuario?.Email?.EndsWith("@ficticio.sim") ?? false
         )).ToList(),
         t.Rodadas.OrderBy(r => r.Numero).Select(r => new RodadaDto(
             r.Id, r.Numero, r.Tipo, r.Status, r.IniciadaEm, r.EncerradaEm,

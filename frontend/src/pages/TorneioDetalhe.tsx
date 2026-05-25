@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { torneioApi } from '../services/api'
@@ -10,7 +10,8 @@ import toast from 'react-hot-toast'
 import {
   Trophy, Users, Calendar, Swords, BarChart2, Settings,
   Play, CheckCircle, XCircle, UserCheck, UserX, Loader2,
-  ChevronRight, ExternalLink, Crown, Clock, AlertCircle
+  ChevronRight, ExternalLink, Crown, Clock, AlertCircle,
+  Bot, Trash2, Shuffle
 } from 'lucide-react'
 
 const statusColor: Record<string, string> = {
@@ -83,6 +84,26 @@ export default function TorneioDetalhe() {
   const reativarMut = useMutation({
     mutationFn: (participanteId: string) => torneioApi.reativarParticipante(id!, participanteId),
     onSuccess: () => { toast.success('Participante reativado'); invalidate() }
+  })
+
+  const [qtdFicticios, setQtdFicticios] = useState(4)
+
+  const adicionarFictMut = useMutation({
+    mutationFn: () => torneioApi.adicionarFicticios(id!, qtdFicticios),
+    onSuccess: (d) => { toast.success(d.data.mensagem); invalidate() },
+    onError: (e: unknown) => { const err = e as { response?: { data?: { erro?: string } } }; toast.error(err.response?.data?.erro ?? 'Erro') }
+  })
+
+  const removerFictMut = useMutation({
+    mutationFn: () => torneioApi.removerFicticios(id!),
+    onSuccess: (d) => { toast.success(d.data.mensagem); invalidate() },
+    onError: (e: unknown) => { const err = e as { response?: { data?: { erro?: string } } }; toast.error(err.response?.data?.erro ?? 'Erro') }
+  })
+
+  const simularRodadaMut = useMutation({
+    mutationFn: (rodadaId: string) => torneioApi.simularRodada(id!, rodadaId),
+    onSuccess: (d) => { toast.success(d.data.mensagem); invalidate() },
+    onError: (e: unknown) => { const err = e as { response?: { data?: { erro?: string } } }; toast.error(err.response?.data?.erro ?? 'Erro ao simular') }
   })
 
   if (isLoading) return (
@@ -298,11 +319,14 @@ export default function TorneioDetalhe() {
               <div key={p.id} className="flex items-center gap-4 px-5 py-3 hover:bg-white/5"
                 style={{ background: i % 2 === 0 ? '#0f0a1e' : '#110d20', borderBottom: '1px solid #2d1f4e' }}>
                 <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold"
-                  style={{ background: '#2d1f4e', color: '#a78bfa' }}>
-                  {p.nomeUsuario.charAt(0)}
+                  style={{ background: p.ficticio ? '#3b1f6e' : '#2d1f4e', color: '#a78bfa' }}>
+                  {p.ficticio ? '🤖' : p.nomeUsuario.charAt(0)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-white text-sm font-medium">{p.nomeUsuario}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-white text-sm font-medium">{p.nomeUsuario}</p>
+                    {p.ficticio && <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: '#7c3aed20', color: '#a78bfa' }}>bot</span>}
+                  </div>
                   {p.comandantePrincipal && <p className="text-slate-400 text-xs">{p.comandantePrincipal}{p.comandanteParceiro ? ` + ${p.comandanteParceiro}` : ''}</p>}
                 </div>
                 {p.linkDecklist && (
@@ -343,11 +367,21 @@ export default function TorneioDetalhe() {
                   </span>
                 </div>
                 {isOrganizador && rodada.status !== 'Encerrada' && (
-                  <button onClick={() => encerrarRodadaMut.mutate(rodada.id)} disabled={encerrarRodadaMut.isPending}
-                    className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg"
-                    style={{ background: '#10b98120', color: '#10b981' }}>
-                    <CheckCircle size={14} /> Encerrar rodada
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {torneio.torneioTeste && (
+                      <button onClick={() => simularRodadaMut.mutate(rodada.id)} disabled={simularRodadaMut.isPending}
+                        className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg"
+                        style={{ background: '#7c3aed20', color: '#a78bfa', border: '1px solid #7c3aed40' }}>
+                        {simularRodadaMut.isPending ? <Loader2 size={14} className="animate-spin" /> : <Shuffle size={14} />}
+                        Simular
+                      </button>
+                    )}
+                    <button onClick={() => encerrarRodadaMut.mutate(rodada.id)} disabled={encerrarRodadaMut.isPending}
+                      className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg"
+                      style={{ background: '#10b98120', color: '#10b981' }}>
+                      <CheckCircle size={14} /> Encerrar rodada
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -490,6 +524,68 @@ export default function TorneioDetalhe() {
               )}
             </div>
           </div>
+
+          {/* Jogadores Fictícios — apenas torneio de teste */}
+          {torneio.torneioTeste && (
+            <div className="rounded-xl p-6" style={{ background: '#1a1030', border: '1px solid #7c3aed40' }}>
+              <div className="flex items-center gap-2 mb-4">
+                <Bot size={18} style={{ color: '#a78bfa' }} />
+                <h3 className="font-bold text-white">Jogadores Fictícios</h3>
+                <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: '#7c3aed30', color: '#a78bfa' }}>Modo Teste</span>
+              </div>
+
+              {torneio.status === 'Aberto' ? (
+                <>
+                  <p className="text-slate-400 text-sm mb-4">
+                    Adicione bots fictícios para simular um torneio completo. Eles aparecem como jogadores normais mas são identificados pelo ícone 🤖.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 mb-4">
+                    <div className="flex items-center gap-2">
+                      <label className="text-sm text-slate-400">Quantidade:</label>
+                      <input
+                        type="number" min={1} max={20}
+                        value={qtdFicticios}
+                        onChange={e => setQtdFicticios(Math.max(1, Math.min(20, Number(e.target.value))))}
+                        className="w-16 px-2 py-1.5 rounded-lg text-sm text-white text-center"
+                        style={{ background: '#0f0a1e', border: '1px solid #2d1f4e' }}
+                      />
+                    </div>
+                    <button onClick={() => adicionarFictMut.mutate()} disabled={adicionarFictMut.isPending}
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm"
+                      style={{ background: '#7c3aed30', color: '#a78bfa', border: '1px solid #7c3aed60' }}>
+                      {adicionarFictMut.isPending ? <Loader2 size={14} className="animate-spin" /> : <Bot size={14} />}
+                      Adicionar Fictícios
+                    </button>
+                    {torneio.participantes.some(p => p.ficticio) && (
+                      <button
+                        onClick={() => { if (confirm('Remover todos os jogadores fictícios?')) removerFictMut.mutate() }}
+                        disabled={removerFictMut.isPending}
+                        className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm"
+                        style={{ background: '#ef444420', color: '#ef4444', border: '1px solid #ef444440' }}>
+                        {removerFictMut.isPending ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                        Remover Todos
+                      </button>
+                    )}
+                  </div>
+                  {torneio.participantes.some(p => p.ficticio) && (
+                    <div className="flex flex-wrap gap-2">
+                      {torneio.participantes.filter(p => p.ficticio).map(p => (
+                        <span key={p.id} className="text-xs px-2.5 py-1 rounded-full"
+                          style={{ background: '#2d1f4e', color: '#c4b5fd' }}>
+                          🤖 {p.nomeUsuario}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-slate-400 text-sm">
+                  {torneio.participantes.filter(p => p.ficticio).length} jogador(es) fictício(s) participando neste torneio.
+                  {' '}<span style={{ color: '#a78bfa' }}>Use o botão "Simular" nas rodadas para auto-completar os resultados.</span>
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Solicitações pendentes */}
           {!torneio.publico && (
